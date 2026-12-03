@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hitungan Setoran</title>
+  <!-- Memuat Tailwind CSS via CDN untuk tata letak responsif -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat font Inter untuk keterbacaan angka dan tabel yang tajam -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Pengaturan font dasar & tampilan angka tabular untuk presisi nominal */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Menyembunyikan spinner bawaan input type="number" agar tampilan bersih seperti sel spreadsheet */
+    input[type='number'].qty-input::-webkit-inner-spin-button,
+    input[type='number'].qty-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'].qty-input {
+      -moz-appearance: textfield;
+    }
+
+    /* Gaya cetak (print / simpan PDF) agar ringkas dan bebas elemen kontrol */
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      #columnsContainer {
+        display: block !important;
+      }
+      #columnsContainer > article {
+        margin-bottom: 18px !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen py-4 px-3 sm:py-6 sm:px-6">
+  <!-- Wadah Notifikasi Toast -->
+  <div
+    id="toastContainer"
+    class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"
+    aria-live="polite"
+  ></div>
+
+  <!-- Modal konfirmasi reset kolom aktif atau seluruh data (pengganti confirm) -->
+  <div
+    id="resetModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4 no-print"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="resetModalTitle"
+  >
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5 sm:p-6">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 font-extrabold flex items-center justify-center shrink-0 text-lg">
+          !
+        </div>
+        <div>
+          <h3 id="resetModalTitle" class="text-base font-bold text-slate-900">
+            Kosongkan Isian Kolom Ini?
+          </h3>
+          <p id="resetModalDesc" class="text-sm text-slate-600 mt-1 leading-relaxed">
+            Seluruh jumlah pecahan dan nominal Catatan admin pada kolom setoran ini akan direset ke 0.
+          </p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button
+          type="button"
+          id="cancelResetBtn"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] transition cursor-pointer"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          id="confirmResetBtn"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 active:scale-[0.99] transition shadow-xs cursor-pointer"
+        >
+          Ya, Kosongkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kontainer Utama -->
+  <div class="max-w-7xl mx-auto">
+    <!-- Header Aplikasi & Tombol Aksi Utama -->
+    <header class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 mb-5 print-card">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100/90 border border-amber-300/80 text-xs font-bold text-slate-800 mb-2">
+            <span class="w-2 h-2 rounded-full bg-[#92d050] ring-2 ring-[#6ea832]/40"></span>
+            Kalkulator Kas &amp; Setoran Tunai
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+            Hitungan Setoran
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">
+            Isi jumlah lembar/keping per pecahan serta nominal target/sistem pada <span class="font-semibold text-slate-800">Catatan admin</span> untuk menghitung total dan selisih otomatis.
+          </p>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button
+            type="button"
+            id="addColumnBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900 bg-[#92d050] hover:bg-[#83c341] active:scale-[0.99] border border-[#6ea832] shadow-2xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            + Tambah Kolom Setoran
+          </button>
+
+          <button
+            type="button"
+            id="fillSampleBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 active:scale-[0.99] border border-amber-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Isi Contoh Setoran
+          </button>
+
+          <button
+            type="button"
+            id="copySummaryBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-800 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] border border-slate-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Salin Ringkasan
+          </button>
+
+          <button
+            type="button"
+            id="printPdfBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-slate-800 hover:bg-slate-900 active:scale-[0.99] shadow-2xs transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            Cetak / PDF
+          </button>
+
+          <button
+            type="button"
+            id="resetAllBtn"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-rose-800 bg-rose-50 hover:bg-rose-100 active:scale-[0.99] border border-rose-300 transition cursor-pointer"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Reset Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Penyimpanan Otomatis & Ringkasan Gabungan Seluruh Kolom -->
+      <div class="mt-5 pt-4 border-t border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">
+            Ringkasan Gabungan (<span id="columnCountLabel">1 Kolom Setoran</span>)
+          </span>
+          <div class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full self-start sm:self-auto">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span id="autoSaveStatus">Tersimpan otomatis ke browser</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-[#92d050]/35 border border-[#6ea832]/50 p-3.5">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-700">
+              Total Fisik Gabungan
+            </div>
+            <div id="combinedTotalDisplay" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+              0
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-100 border border-slate-300 p-3.5">
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+              Total Catatan Admin (Target/Sistem)
+            </div>
+            <div id="combinedNoteDisplay" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+              0
+            </div>
+          </div>
+
+          <div id="combinedDiffCard" class="rounded-xl bg-[#92d050]/35 border border-[#6ea832]/50 p-3.5 transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wide text-slate-700">
+                Selisih Gabungan
+              </span>
+              <span id="combinedDiffBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-950 text-white">
+                PAS
+              </span>
+            </div>
+            <div id="combinedDiffDisplay" class="text-lg sm:text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+              0
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Wadah Blok / Kolom Setoran -->
+    <main id="columnsContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+      <!-- Blok setoran dirender secara dinamis oleh JavaScript -->
+    </main>
+
+    <!-- Panel Rekonsiliasi & Rekap Gabungan Lintas Kolom (terinspirasi blok ringkasan sheet) -->
+    <section class="mt-6 bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden print-card">
+      <div class="bg-[#9aa5b4] border-b border-slate-400 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-900">
+            Rekap &amp; Rekonsiliasi Gabungan
+          </h2>
+          <p class="text-xs text-slate-800/90 mt-0.5">
+            Akumulasi lembar/keping per pecahan, total setoran seluruh kolom, nominal target/sistem (Catatan admin), dan status Plus / Minus / Pas.
+          </p>
+        </div>
+        <span
+          id="reconStatusPill"
+          class="inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-950 text-white"
+        >
+          PAS (0)
+        </span>
+      </div>
+
+      <div class="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Tabel rekap gabungan per pecahan -->
+        <div class="lg:col-span-7 overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-amber-200/90 border-b border-amber-300 text-[11px] font-extrabold uppercase tracking-wider text-slate-900">
+                <th class="py-2.5 px-3 border-r border-amber-300/80">Pecahan</th>
+                <th class="py-2.5 px-3 border-r border-amber-300/80 text-center">Total Lembar/Keping</th>
+                <th class="py-2.5 px-3 text-right">Subtotal Gabungan</th>
+              </tr>
+            </thead>
+            <tbody id="reconciliationDenomBody" class="divide-y divide-slate-200 text-sm">
+              <!-- Diperbarui otomatis oleh JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Blok ringkasan Total vs Target/Sistem vs Selisih (Plus / Minus / Pas) -->
+        <div class="lg:col-span-5 rounded-xl border-2 border-slate-300 overflow-hidden">
+          <div class="grid grid-cols-12 bg-amber-300 text-slate-900 font-extrabold text-xs uppercase tracking-wider border-b border-slate-400">
+            <div class="col-span-4 py-2.5 px-3 border-r border-slate-400/60">Total Setoran</div>
+            <div class="col-span-4 py-2.5 px-3 border-r border-slate-400/60">Catatan Admin</div>
+            <div class="col-span-4 py-2.5 px-3">Status</div>
+          </div>
+
+          <div class="grid grid-cols-12 bg-amber-100/80 min-h-[132px] border-b border-slate-300">
+            <div class="col-span-4 p-3 border-r border-slate-300 flex flex-col justify-between">
+              <span class="text-[11px] font-bold text-slate-600 uppercase">Fisik Semua Kolom</span>
+              <span id="reconTotalValue" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">
+                0
+              </span>
+            </div>
+            <div class="col-span-4 p-3 border-r border-slate-300 bg-[#9aa5b4]/30 flex flex-col justify-between">
+              <span class="text-[11px] font-bold text-slate-700 uppercase">Target / Sistem</span>
+              <span id="reconTargetValue" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums">
+                0
+              </span>
+            </div>
+            <div id="reconStatusBox" class="col-span-4 p-3 bg-[#92d050]/45 flex flex-col justify-between transition-colors">
+              <span class="text-[11px] font-bold text-slate-700 uppercase">Keterangan</span>
+              <span id="reconStatusLabel" class="text-sm sm:text-base font-extrabold text-slate-900">
+                Pas
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-12 bg-amber-300/95 items-center font-extrabold text-slate-900">
+            <div class="col-span-4 py-3 px-3 text-sm border-r border-slate-400/60">
+              Selisih Akhir
+            </div>
+            <div id="footerCombinedTotal" class="col-span-4 py-3 px-3 text-sm sm:text-base tabular-nums border-r border-slate-400/60">
+              0
+            </div>
+            <div id="reconDiffValue" class="col-span-4 py-3 px-3 text-sm sm:text-base tabular-nums text-right">
+              0
+            </div>
+          </div>
+
+          <div class="bg-slate-50 px-3.5 py-2.5 text-[11px] text-slate-600 flex items-center justify-between gap-2">
+            <span>Target/Sistem: <strong id="footerCombinedNote" class="text-slate-800 tabular-nums">0</strong></span>
+            <span>Selisih: <strong id="footerCombinedDiff" class="text-slate-800 tabular-nums">0</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * Daftar pecahan mata uang Rupiah sesuai urutan & spesifikasi:
+     * 100.000, 75.000, 50.000, 20.000, 10.000, 5.000, 2.000,
+     * 1.000 (baris 1), 1.000 (baris 2), 500, 200, 100.
+     */
+    const DENOMINATIONS = [
+      { key: 'd_100000', value: 100000, label: '100.000', note: 'Lembar' },
+      { key: 'd_75000',  value: 75000,  label: '75.000',  note: 'Lembar' },
+      { key: 'd_50000',  value: 50000,  label: '50.000',  note: 'Lembar' },
+      { key: 'd_20000',  value: 20000,  label: '20.000',  note: 'Lembar' },
+      { key: 'd_10000',  value: 10000,  label: '10.000',  note: 'Lembar' },
+      { key: 'd_5000',   value: 5000,   label: '5.000',   note: 'Lembar' },
+      { key: 'd_2000',   value: 2000,   label: '2.000',   note: 'Lembar' },
+      { key: 'd_1000_1', value: 1000,   label: '1.000',   note: 'Baris 1' },
+      { key: 'd_1000_2', value: 1000,   label: '1.000',   note: 'Baris 2' },
+      { key: 'd_500',    value: 500,    label: '500',     note: 'Koin / Lembar' },
+      { key: 'd_200',    value: 200,    label: '200',     note: 'Koin' },
+      { key: 'd_100',    value: 100,    label: '100',     note: 'Koin' },
+    ];
+
+    const STORAGE_KEY = 'hitungan_setoran_v1';
+    const DEFAULT_DATE = '2026-12-03';
+
+    // Menyimpan target reset ('ALL' untuk seluruh data, atau ID kolom tertentu)
+    let pendingResetTarget = null;
+
+    /**
+     * Memformat angka bulat ke format ribuan Indonesia dengan pemisah titik (contoh: 1.250.000).
+     */
+    function formatNumberID(num) {
+      const safe = Number.isFinite(num) ? Math.trunc(num) : 0;
+      return new Intl.NumberFormat('id-ID', {
+        maximumFractionDigits: 0,
+      }).format(safe);
+    }
+
+    /**
+     * Memformat angka dengan tanda +/- untuk selisih.
+     */
+    function formatSignedID(num) {
+      const safe = Number.isFinite(num) ? Math.trunc(num) : 0;
+      if (safe > 0) return `+${formatNumberID(safe)}`;
+      if (safe < 0) return `-${formatNumberID(Math.abs(safe))}`;
+      return '0';
+    }
+
+    /**
+     * Mengurai input menjadi bilangan bulat non-negatif secara aman.
+     */
+    function parseNonNegativeInt(raw) {
+      if (typeof raw === 'number') {
+        return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+      }
+      if (!raw) return 0;
+      const digitsOnly = String(raw).replace(/[^\d]/g, '');
+      if (!digitsOnly) return 0;
+      const parsed = parseInt(digitsOnly, 10);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    }
+
+    /**
+     * Escape string untuk mencegah penyisipan karakter HTML yang tidak diinginkan.
+     */
+    function escapeHTML(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * Menampilkan pesan notifikasi toast singkat tanpa memakai alert().
+     */
+    function showToast(message, variant = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const el = document.createElement('div');
+      const isError = variant === 'error';
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-semibold transition-all duration-200 ${
+        isError
+          ? 'bg-rose-700 text-white border-rose-800'
+          : 'bg-slate-900 text-white border-slate-700'
+      }`;
+
+      el.innerHTML = `
+        <span class="w-2 h-2 rounded-full shrink-0 ${isError ? 'bg-rose-200' : 'bg-[#92d050]'}"></span>
+        <span>${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => el.remove(), 220);
+      }, 2600);
+    }
+
+    /**
+     * Membuat struktur data untuk satu blok/kolom setoran baru.
+     */
+    function createDepositColumn(shiftDefault = 'Shift 1', adminNameDefault = '', dateDefault = DEFAULT_DATE) {
+      const counts = {};
+      DENOMINATIONS.forEach((denom) => {
+        counts[denom.key] = 0;
+      });
+
+      return {
+        id: `col_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        adminName: adminNameDefault,
+        date: dateDefault || DEFAULT_DATE,
+        shift: shiftDefault,
+        counts,
+        // Catatan admin langsung berfungsi sebagai nominal target/sistem/portal
+        adminNoteTarget: 0,
+      };
+    }
+
+    // State utama aplikasi
+    const appState = {
+      columns: [createDepositColumn('Shift 1', '', DEFAULT_DATE)],
+    };
+
+    /**
+     * Menghitung ringkasan angka (total fisik, target/catatan admin, selisih) untuk satu kolom.
+     */
+    function computeColumnMetrics(col) {
+      let total = 0;
+      const subtotals = {};
+
+      DENOMINATIONS.forEach((denom) => {
+        const qty = parseNonNegativeInt(col.counts?.[denom.key]);
+        const sub = qty * denom.value;
+        subtotals[denom.key] = sub;
+        total += sub;
+      });
+
+      const targetAmount = parseNonNegativeInt(col.adminNoteTarget);
+      const diff = total - targetAmount;
+
+      return {
+        total,
+        targetAmount,
+        diff,
+        subtotals,
+      };
+    }
+
+    /**
+     * Menentukan status label & kelas badge selisih (Plus / Minus / Pas).
+     */
+    function getDiffBadgeMeta(diff) {
+      if (diff === 0) {
+        return {
+          label: 'PAS',
+          statusText: 'Pas',
+          badgeClass: 'bg-emerald-950 text-emerald-50',
+          rowClass: 'bg-[#92d050]',
+          cardClass: 'bg-[#92d050]/35 border-[#6ea832]/50',
+          statusBoxClass: 'bg-[#92d050]/45',
+        };
+      }
+      if (diff > 0) {
+        return {
+          label: 'PLUS',
+          statusText: 'Plus',
+          badgeClass: 'bg-sky-950 text-sky-50',
+          rowClass: 'bg-[#a6de66]',
+          cardClass: 'bg-[#a6de66]/45 border-[#6ea832]/60',
+          statusBoxClass: 'bg-[#a6de66]/55',
+        };
+      }
+      return {
+        label: 'MINUS',
+        statusText: 'Minus',
+        badgeClass: 'bg-rose-950 text-rose-50',
+        rowClass: 'bg-[#f6b8b2]',
+        cardClass: 'bg-rose-50 border-rose-300',
+        statusBoxClass: 'bg-rose-200/80',
+      };
+    }
+
+    /**
+     * Menyimpan state aplikasi ke localStorage.
+     */
+    function saveState() {
+      const statusEl = document.getElementById('autoSaveStatus');
+      try {
+        const payload = {
+          columns: appState.columns,
+          savedAt: new Date().toISOString(),
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (statusEl) {
+          statusEl.textContent = 'Tersimpan otomatis ke browser';
+        }
+      } catch (error) {
+        if (statusEl) {
+          statusEl.textContent = 'Mode sesi aktif (penyimpanan lokal terbatas)';
+        }
+      }
+    }
+
+    /**
+     * Memuat state tersimpan dari localStorage jika ada.
+     */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.columns) || parsed.columns.length === 0) return;
+
+        appState.columns = parsed.columns.map((col, idx) => {
+          const cleanCounts = {};
+          DENOMINATIONS.forEach((denom) => {
+            cleanCounts[denom.key] = parseNonNegativeInt(col?.counts?.[denom.key]);
+          });
+
+          const noteTarget =
+            col?.adminNoteTarget !== undefined
+              ? parseNonNegativeInt(col.adminNoteTarget)
+              : parseNonNegativeInt(col?.targetAmount);
+
+          return {
+            id: typeof col?.id === 'string' && col.id ? col.id : `col_restored_${idx + 1}`,
+            adminName: typeof col?.adminName === 'string' ? col.adminName : '',
+            date: typeof col?.date === 'string' && col.date ? col.date : DEFAULT_DATE,
+            shift: typeof col?.shift === 'string' ? col.shift : `Shift ${idx + 1}`,
+            counts: cleanCounts,
+            adminNoteTarget: noteTarget,
+          };
+        });
+      } catch (error) {
+        console.warn('Gagal memuat data tersimpan:', error);
+      }
+    }
+
+    /**
+     * Mengisi contoh setoran realistis (termasuk pecahan 75.000, 200, 100) agar pengguna bisa langsung menguji.
+     */
+    function fillSampleDeposits() {
+      const col1 = createDepositColumn('Shift 1', 'Rina', DEFAULT_DATE);
+      col1.counts = {
+        d_100000: 14,
+        d_75000: 2,
+        d_50000: 18,
+        d_20000: 25,
+        d_10000: 30,
+        d_5000: 22,
+        d_2000: 35,
+        d_1000_1: 20,
+        d_1000_2: 10,
+        d_500: 16,
+        d_200: 15,
+        d_100: 25,
+      };
+      // Total fisik Shift 1 = 1.400.000 + 150.000 + 900.000 + 500.000 + 300.000 + 110.000 + 70.000 + 20.000 + 10.000 + 8.000 + 3.000 + 2.500 = 3.483.500
+      col1.adminNoteTarget = 3480000;
+
+      const col2 = createDepositColumn('Shift 2', 'Dimas', DEFAULT_DATE);
+      col2.counts = {
+        d_100000: 10,
+        d_75000: 1,
+        d_50000: 12,
+        d_20000: 15,
+        d_10000: 20,
+        d_5000: 18,
+        d_2000: 25,
+        d_1000_1: 12,
+        d_1000_2: 8,
+        d_500: 10,
+        d_200: 10,
+        d_100: 15,
+      };
+      // Total fisik Shift 2 = 1.000.000 + 75.000 + 600.000 + 300.000 + 200.000 + 90.000 + 50.000 + 12.000 + 8.000 + 5.000 + 2.000 + 1.500 = 2.343.500
+      col2.adminNoteTarget = 2345000;
+
+      appState.columns = [col1, col2];
+      renderColumns();
+      saveState();
+      showToast('Contoh setoran (Shift 1 & Shift 2) berhasil dimuat.');
+    }
+
+    /**
+     * Memperbarui tampilan angka & indikator pada satu blok kolom tertentu tanpa merusak fokus input.
+     */
+    function updateColumnNumbers(col) {
+      const metrics = computeColumnMetrics(col);
+      const diffMeta = getDiffBadgeMeta(metrics.diff);
+
+      DENOMINATIONS.forEach((denom) => {
+        const subEl = document.getElementById(`sub_${col.id}_${denom.key}`);
+        if (subEl) {
+          const subVal = metrics.subtotals[denom.key] || 0;
+          subEl.textContent = formatNumberID(subVal);
+          subEl.className = `text-sm sm:text-base font-bold tabular-nums ${
+            subVal > 0 ? 'text-slate-900' : 'text-slate-500 font-semibold'
+          }`;
+        }
+      });
+
+      const totalEl = document.getElementById(`total_${col.id}`);
+      if (totalEl) {
+        totalEl.textContent = formatNumberID(metrics.total);
+      }
+
+      const diffEl = document.getElementById(`diff_${col.id}`);
+      const diffBadgeEl = document.getElementById(`diff_badge_${col.id}`);
+      const diffRowEl = document.getElementById(`diff_row_${col.id}`);
+
+      if (diffEl) diffEl.textContent = formatSignedID(metrics.diff);
+      if (diffBadgeEl) {
+        diffBadgeEl.textContent = diffMeta.label;
+        diffBadgeEl.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-full ${diffMeta.badgeClass}`;
+      }
+      if (diffRowEl) {
+        diffRowEl.className = `${diffMeta.rowClass} px-3.5 sm:px-5 py-3.5 flex items-center justify-between gap-3 transition-colors`;
+      }
+
+      updateCombinedSummary();
+    }
+
+    /**
+     * Memperbarui ringkasan gabungan seluruh kolom setoran (atas & bawah).
+     */
+    function updateCombinedSummary() {
+      let combinedTotal = 0;
+      let combinedNote = 0;
+      const denomTotals = {};
+
+      DENOMINATIONS.forEach((denom) => {
+        denomTotals[denom.key] = { qty: 0, subtotal: 0 };
+      });
+
+      appState.columns.forEach((col) => {
+        const m = computeColumnMetrics(col);
+        combinedTotal += m.total;
+        combinedNote += m.targetAmount;
+
+        DENOMINATIONS.forEach((denom) => {
+          const q = parseNonNegativeInt(col.counts?.[denom.key]);
+          denomTotals[denom.key].qty += q;
+          denomTotals[denom.key].subtotal += m.subtotals[denom.key] || 0;
+        });
+      });
+
+      const combinedDiff = combinedTotal - combinedNote;
+      const diffMeta = getDiffBadgeMeta(combinedDiff);
+
+      const countLabelEl = document.getElementById('columnCountLabel');
+      const topTotalEl = document.getElementById('combinedTotalDisplay');
+      const topNoteEl = document.getElementById('combinedNoteDisplay');
+      const topDiffEl = document.getElementById('combinedDiffDisplay');
+      const topDiffBadgeEl = document.getElementById('combinedDiffBadge');
+      const topDiffCardEl = document.getElementById('combinedDiffCard');
+
+      if (countLabelEl) {
+        countLabelEl.textContent = `${appState.columns.length} Kolom Setoran`;
+      }
+      if (topTotalEl) topTotalEl.textContent = formatNumberID(combinedTotal);
+      if (topNoteEl) topNoteEl.textContent = formatNumberID(combinedNote);
+      if (topDiffEl) topDiffEl.textContent = formatSignedID(combinedDiff);
+      if (topDiffBadgeEl) {
+        topDiffBadgeEl.textContent = diffMeta.label;
+        topDiffBadgeEl.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${diffMeta.badgeClass}`;
+      }
+      if (topDiffCardEl) {
+        topDiffCardEl.className = `rounded-xl border p-3.5 transition-colors ${diffMeta.cardClass}`;
+      }
+
+      // Render baris rincian pecahan pada panel rekonsiliasi gabungan
+      const reconBodyEl = document.getElementById('reconciliationDenomBody');
+      if (reconBodyEl) {
+        reconBodyEl.innerHTML = DENOMINATIONS.map((denom) => {
+          const item = denomTotals[denom.key];
+          return `
+            <tr class="${item.subtotal > 0 ? 'bg-amber-50/45' : 'bg-white'} hover:bg-slate-50 transition-colors">
+              <td class="py-2 px-3 border-r border-slate-200 font-bold text-slate-900 tabular-nums">
+                ${denom.label} <span class="text-[11px] font-normal text-slate-500">(${denom.note})</span>
+              </td>
+              <td class="py-2 px-3 border-r border-slate-200 text-center font-semibold text-slate-800 tabular-nums">
+                ${formatNumberID(item.qty)}
+              </td>
+              <td class="py-2 px-3 text-right font-bold tabular-nums ${
+                item.subtotal > 0 ? 'text-slate-900' : 'text-slate-400'
+              }">
+                ${formatNumberID(item.subtotal)}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Perbarui nilai pada panel rekonsiliasi & footer
+      const reconPillEl = document.getElementById('reconStatusPill');
+      const reconTotalEl = document.getElementById('reconTotalValue');
+      const reconTargetEl = document.getElementById('reconTargetValue');
+      const reconStatusBoxEl = document.getElementById('reconStatusBox');
+      const reconStatusLabelEl = document.getElementById('reconStatusLabel');
+      const reconDiffEl = document.getElementById('reconDiffValue');
+
+      if (reconPillEl) {
+        reconPillEl.textContent = `${diffMeta.label} (${formatSignedID(combinedDiff)})`;
+        reconPillEl.className = `inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-xs font-extrabold ${diffMeta.badgeClass}`;
+      }
+      if (reconTotalEl) reconTotalEl.textContent = formatNumberID(combinedTotal);
+      if (reconTargetEl) reconTargetEl.textContent = formatNumberID(combinedNote);
+      if (reconStatusBoxEl) {
+        reconStatusBoxEl.className = `col-span-4 p-3 flex flex-col justify-between transition-colors ${diffMeta.statusBoxClass}`;
+      }
+      if (reconStatusLabelEl) reconStatusLabelEl.textContent = diffMeta.statusText;
+      if (reconDiffEl) reconDiffEl.textContent = formatSignedID(combinedDiff);
+
+      const footerTotalEl = document.getElementById('footerCombinedTotal');
+      const footerNoteEl = document.getElementById('footerCombinedNote');
+      const footerDiffEl = document.getElementById('footerCombinedDiff');
+
+      if (footerTotalEl) footerTotalEl.textContent = formatNumberID(combinedTotal);
+      if (footerNoteEl) footerNoteEl.textContent = formatNumberID(combinedNote);
+      if (footerDiffEl) footerDiffEl.textContent = formatSignedID(combinedDiff);
+    }
+
+    /**
+     * Merender seluruh blok/kolom setoran ke dalam #columnsContainer.
+     */
+    function renderColumns() {
+      const container = document.getElementById('columnsContainer');
+      if (!container) return;
+
+      // Sesuaikan lebar grid: jika hanya 1 kolom, pusatkan agar proporsional dan nyaman dibaca
+      if (appState.columns.length === 1) {
+        container.className = 'grid grid-cols-1 max-w-2xl mx-auto gap-5 items-start';
+      } else {
+        container.className = 'grid grid-cols-1 lg:grid-cols-2 gap-5 items-start';
+      }
+
+      container.innerHTML = '';
+
+      appState.columns.forEach((col, colIndex) => {
+        const metrics = computeColumnMetrics(col);
+        const diffMeta = getDiffBadgeMeta(metrics.diff);
+        const canRemoveColumn = appState.columns.length > 1;
+
+        const card = document.createElement('article');
+        card.className =
+          'bg-white rounded-2xl border border-slate-300 shadow-md overflow-hidden print-card';
+        card.dataset.colId = col.id;
+
+        const rowsHTML = DENOMINATIONS.map((denom, denomIdx) => {
+          const qty = parseNonNegativeInt(col.counts?.[denom.key]);
+          const subtotal = metrics.subtotals[denom.key] || 0;
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition-colors">
+              <td class="py-2.5 px-3 sm:px-4 border-r border-slate-200 align-middle">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-sm sm:text-base font-bold text-slate-900 tabular-nums">
+                    ${denom.label}
+                  </span>
+                  <span class="hidden sm:inline text-[11px] font-medium text-slate-400">
+                    ${denom.note}
+                  </span>
+                </div>
+              </td>
+
+              <td class="py-2 px-2 sm:px-3 border-r border-slate-200 align-middle">
+                <div class="flex items-center justify-center gap-1 max-w-[172px] mx-auto">
+                  <button
+                    type="button"
+                    data-action="dec"
+                    data-col-id="${col.id}"
+                    data-denom-key="${denom.key}"
+                    aria-label="Kurangi jumlah pecahan ${denom.label}"
+                    class="no-print w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-base flex items-center justify-center border border-slate-300/80 transition shrink-0 cursor-pointer select-none"
+                  >
+                    −
+                  </button>
+
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    step="1"
+                    id="qty_${col.id}_${denom.key}"
+                    data-col-id="${col.id}"
+                    data-denom-key="${denom.key}"
+                    data-denom-index="${denomIdx}"
+                    value="${qty > 0 ? qty : ''}"
+                    placeholder="0"
+                    aria-label="Jumlah pecahan ${denom.label}"
+                    class="qty-input w-full min-w-[52px] max-w-[86px] h-8 px-2 text-center text-sm sm:text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 placeholder:font-normal bg-white rounded-lg border border-slate-300 focus:border-slate-800 focus:ring-2 focus:ring-slate-800/15 focus:outline-none transition"
+                  />
+
+                  <button
+                    type="button"
+                    data-action="inc"
+                    data-col-id="${col.id}"
+                    data-denom-key="${denom.key}"
+                    aria-label="Tambah jumlah pecahan ${denom.label}"
+                    class="no-print w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-base flex items-center justify-center border border-slate-300/80 transition shrink-0 cursor-pointer select-none"
+                  >
+                    +
+                  </button>
+                </div>
+              </td>
+
+              <td class="py-2.5 px-3 sm:px-4 align-middle text-right">
+                <span
+                  id="sub_${col.id}_${denom.key}"
+                  class="text-sm sm:text-base font-bold tabular-nums ${
+                    subtotal > 0 ? 'text-slate-900' : 'text-slate-500 font-semibold'
+                  }"
+                >
+                  ${formatNumberID(subtotal)}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <!-- 1. Header Blok Abu-Abu: Nama Admin, Tanggal, Shift -->
+          <div class="bg-[#9aa5b4] border-b-2 border-slate-400 p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-800 text-white text-xs font-extrabold">
+                  ${colIndex + 1}
+                </span>
+                <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-900">
+                  Kolom Setoran ${colIndex + 1}
+                </h3>
+              </div>
+
+              <div class="flex items-center gap-1.5 no-print">
+                <button
+                  type="button"
+                  data-action="reset-col"
+                  data-col-id="${col.id}"
+                  class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-800 bg-white/80 hover:bg-white border border-slate-400/70 transition cursor-pointer"
+                >
+                  Reset
+                </button>
+                ${
+                  canRemoveColumn
+                    ? `
+                  <button
+                    type="button"
+                    data-action="remove-col"
+                    data-col-id="${col.id}"
+                    aria-label="Hapus kolom setoran ${colIndex + 1}"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold text-rose-800 bg-white/85 hover:bg-rose-50 border border-rose-300 transition cursor-pointer"
+                  >
+                    Hapus
+                  </button>
+                `
+                    : ''
+                }
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <!-- Nama Admin -->
+              <div class="bg-white/95 rounded-xl p-2.5 border border-slate-400/80 focus-within:ring-2 focus-within:ring-slate-800 transition">
+                <label for="admin_${col.id}" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600 mb-1">
+                  Nama admin
+                </label>
+                <input
+                  type="text"
+                  id="admin_${col.id}"
+                  data-col-id="${col.id}"
+                  data-field="adminName"
+                  list="adminOptions_${col.id}"
+                  value="${escapeHTML(col.adminName)}"
+                  placeholder="Nama admin"
+                  class="meta-input w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none"
+                />
+                <datalist id="adminOptions_${col.id}">
+                  <option value="Rina"></option>
+                  <option value="Dimas"></option>
+                  <option value="Sari"></option>
+                  <option value="Budi"></option>
+                </datalist>
+              </div>
+
+              <!-- Tanggal -->
+              <div class="bg-white/95 rounded-xl p-2.5 border border-slate-400/80 focus-within:ring-2 focus-within:ring-slate-800 transition">
+                <label for="date_${col.id}" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600 mb-1">
+                  Tanggal
+                </label>
+                <input
+                  type="date"
+                  id="date_${col.id}"
+                  data-col-id="${col.id}"
+                  data-field="date"
+                  value="${escapeHTML(col.date || DEFAULT_DATE)}"
+                  class="meta-input w-full bg-transparent text-sm font-semibold text-slate-900 tabular-nums focus:outline-none"
+                />
+              </div>
+
+              <!-- Shift -->
+              <div class="bg-white/95 rounded-xl p-2.5 border border-slate-400/80 focus-within:ring-2 focus-within:ring-slate-800 transition">
+                <label for="shift_${col.id}" class="block text-[11px] font-bold uppercase tracking-wide text-slate-600 mb-1">
+                  Shift
+                </label>
+                <input
+                  type="text"
+                  id="shift_${col.id}"
+                  data-col-id="${col.id}"
+                  data-field="shift"
+                  list="shiftOptions_${col.id}"
+                  value="${escapeHTML(col.shift)}"
+                  placeholder="Shift 1 / Shift 2"
+                  class="meta-input w-full bg-transparent text-sm font-semibold text-slate-900 placeholder:text-slate-400 placeholder:font-normal focus:outline-none"
+                />
+                <datalist id="shiftOptions_${col.id}">
+                  <option value="Shift 1"></option>
+                  <option value="Shift 2"></option>
+                  <option value="Shift 3"></option>
+                </datalist>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Tabel Pecahan Uang Tunai -->
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse text-left">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-300 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  <th class="py-2.5 px-3 sm:px-4 w-[30%] border-r border-slate-200">
+                    Pecahan
+                  </th>
+                  <th class="py-2.5 px-2 sm:px-3 w-[38%] border-r border-slate-200 text-center">
+                    Jumlah
+                  </th>
+                  <th class="py-2.5 px-3 sm:px-4 w-[32%] text-right">
+                    Subtotal
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                ${rowsHTML}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 3. Baris Ringkasan Hijau: Total, Catatan admin (Target/Sistem), Selisih -->
+          <div class="border-t-2 border-slate-400 divide-y divide-[#6ea832]/45">
+            <!-- Total -->
+            <div class="bg-[#92d050] px-3.5 sm:px-5 py-3.5 flex items-center justify-between gap-3">
+              <span class="text-sm sm:text-base font-extrabold text-slate-900">
+                Total
+              </span>
+              <span
+                id="total_${col.id}"
+                class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums text-right"
+              >
+                ${formatNumberID(metrics.total)}
+              </span>
+            </div>
+
+            <!-- Catatan admin (langsung input nominal target/sistem dengan format ribuan otomatis) -->
+            <div class="bg-[#c8e8a0] px-3.5 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center justify-between sm:justify-start gap-2">
+                <label for="note_${col.id}" class="text-sm font-bold text-slate-900">
+                  Catatan admin
+                </label>
+                <span class="text-[11px] font-semibold text-slate-700 bg-white/60 px-2 py-0.5 rounded-md">
+                  Target / Sistem
+                </span>
+              </div>
+
+              <div class="relative w-full sm:w-48">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-600">
+                  Rp
+                </span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  id="note_${col.id}"
+                  data-col-id="${col.id}"
+                  value="${metrics.targetAmount > 0 ? formatNumberID(metrics.targetAmount) : ''}"
+                  placeholder="0"
+                  aria-label="Catatan admin nominal target atau sistem"
+                  class="note-target-input w-full bg-white/95 focus:bg-white text-right text-sm sm:text-base font-bold text-slate-900 tabular-nums placeholder:text-slate-400 placeholder:font-normal rounded-xl pl-8 pr-3 py-1.5 border border-[#6ea832]/70 focus:outline-none focus:ring-2 focus:ring-slate-900 transition"
+                />
+              </div>
+            </div>
+
+            <!-- Selisih (Total - Catatan admin) -->
+            <div
+              id="diff_row_${col.id}"
+              class="${diffMeta.rowClass} px-3.5 sm:px-5 py-3.5 flex items-center justify-between gap-3 transition-colors"
+            >
+              <div class="flex items-center gap-2">
+                <span class="text-sm sm:text-base font-extrabold text-slate-900">
+                  Selisih
+                </span>
+                <span
+                  id="diff_badge_${col.id}"
+                  class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${diffMeta.badgeClass}"
+                >
+                  ${diffMeta.label}
+                </span>
+              </div>
+              <span
+                id="diff_${col.id}"
+                class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums text-right"
+              >
+                ${formatSignedID(metrics.diff)}
+              </span>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      updateCombinedSummary();
+    }
+
+    /**
+     * Mengosongkan isian pada satu kolom tertentu setelah dikonfirmasi lewat modal.
+     */
+    function resetColumnById(colId) {
+      const col = appState.columns.find((item) => item.id === colId);
+      if (!col) return;
+
+      DENOMINATIONS.forEach((denom) => {
+        col.counts[denom.key] = 0;
+        const inputEl = document.getElementById(`qty_${col.id}_${denom.key}`);
+        if (inputEl) inputEl.value = '';
+      });
+
+      col.adminNoteTarget = 0;
+      const noteEl = document.getElementById(`note_${col.id}`);
+      if (noteEl) noteEl.value = '';
+
+      updateColumnNumbers(col);
+      saveState();
+      showToast('Isian kolom berhasil dikosongkan.');
+    }
+
+    /**
+     * Mengosongkan seluruh data (semua kolom, pecahan, dan catatan admin) ke kondisi awal bersih.
+     */
+    function resetAllData() {
+      appState.columns = [createDepositColumn('Shift 1', '', DEFAULT_DATE)];
+      renderColumns();
+      saveState();
+      showToast('Seluruh data setoran berhasil direset.');
+    }
+
+    /**
+     * Membuka modal konfirmasi reset dengan judul dan deskripsi sesuai target.
+     */
+    function openResetModal(target, titleText, descText) {
+      pendingResetTarget = target;
+      const titleEl = document.getElementById('resetModalTitle');
+      const descEl = document.getElementById('resetModalDesc');
+      const modal = document.getElementById('resetModal');
+
+      if (titleEl) titleEl.textContent = titleText;
+      if (descEl) descEl.textContent = descText;
+      modal?.classList.remove('hidden');
+      modal?.classList.add('flex');
+    }
+
+    /**
+     * Menyusun teks ringkasan lengkap seluruh kolom untuk disalin ke WhatsApp / catatan.
+     */
+    function buildSummaryText() {
+      const lines = ['*HITUNGAN SETORAN*', ''];
+      let grandTotal = 0;
+      let grandNote = 0;
+
+      appState.columns.forEach((col, idx) => {
+        const metrics = computeColumnMetrics(col);
+        grandTotal += metrics.total;
+        grandNote += metrics.targetAmount;
+
+        lines.push(`*Kolom ${idx + 1}*`);
+        lines.push(`Nama admin : ${col.adminName.trim() || '-'}`);
+        lines.push(`Tanggal    : ${col.date || DEFAULT_DATE}`);
+        lines.push(`Shift      : ${col.shift.trim() || '-'}`);
+
+        const activeDenomLines = [];
+        DENOMINATIONS.forEach((denom) => {
+          const qty = parseNonNegativeInt(col.counts?.[denom.key]);
+          if (qty > 0) {
+            const sub = qty * denom.value;
+            activeDenomLines.push(
+              `- ${denom.label} (${denom.note}) x ${formatNumberID(qty)} = ${formatNumberID(sub)}`
+            );
+          }
+        });
+
+        if (activeDenomLines.length > 0) {
+          lines.push(...activeDenomLines);
+        } else {
+          lines.push('- (Belum ada rincian pecahan)');
+        }
+
+        lines.push(`Total        : Rp ${formatNumberID(metrics.total)}`);
+        lines.push(`Catatan admin : Rp ${formatNumberID(metrics.targetAmount)}`);
+        lines.push(`Selisih      : ${formatSignedID(metrics.diff)} (${getDiffBadgeMeta(metrics.diff).label})`);
+        lines.push('');
+      });
+
+      const grandDiff = grandTotal - grandNote;
+      lines.push('====================');
+      lines.push(`*GABUNGAN (${appState.columns.length} Kolom)*`);
+      lines.push(`Total Fisik  : Rp ${formatNumberID(grandTotal)}`);
+      lines.push(`Catatan admin : Rp ${formatNumberID(grandNote)}`);
+      lines.push(`Selisih      : ${formatSignedID(grandDiff)} (${getDiffBadgeMeta(grandDiff).label})`);
+
+      return lines.join('\n').trim();
+    }
+
+    /**
+     * Menyalin teks ke clipboard dengan fallback execCommand agar aman di berbagai lingkungan iframe.
+     */
+    function copySummaryToClipboard() {
+      const text = buildSummaryText();
+
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, text.length);
+
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+
+        if (ok) {
+          showToast('Ringkasan setoran berhasil disalin.');
+          return;
+        }
+      } catch (err) {
+        // Lanjut ke fallback clipboard API
+      }
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard
+          .writeText(text)
+          .then(() => showToast('Ringkasan setoran berhasil disalin.'))
+          .catch(() => showToast('Gagal menyalin ringkasan. Silakan coba lagi.', 'error'));
+      } else {
+        showToast('Clipboard tidak didukung di browser ini.', 'error');
+      }
+    }
+
+    /**
+     * Memasang seluruh event listener aplikasi.
+     */
+    function setupEventListeners() {
+      const container = document.getElementById('columnsContainer');
+      const addColBtn = document.getElementById('addColumnBtn');
+      const fillSampleBtn = document.getElementById('fillSampleBtn');
+      const copyBtn = document.getElementById('copySummaryBtn');
+      const printBtn = document.getElementById('printPdfBtn');
+      const resetAllBtn = document.getElementById('resetAllBtn');
+
+      // Tombol Isi Contoh Setoran
+      fillSampleBtn?.addEventListener('click', fillSampleDeposits);
+
+      // Tombol Reset Data (seluruh kolom)
+      resetAllBtn?.addEventListener('click', () => {
+        openResetModal(
+          'ALL',
+          'Reset Seluruh Data Setoran?',
+          'Semua kolom setoran tambahan akan dihapus dan seluruh jumlah pecahan serta Catatan admin akan dikembalikan ke 0.'
+        );
+      });
+
+      // Tombol + Tambah Kolom Setoran
+      addColBtn?.addEventListener('click', () => {
+        const nextNumber = appState.columns.length + 1;
+        const firstCol = appState.columns[0];
+        const newCol = createDepositColumn(
+          `Shift ${nextNumber}`,
+          firstCol?.adminName || '',
+          firstCol?.date || DEFAULT_DATE
+        );
+        appState.columns.push(newCol);
+        renderColumns();
+        saveState();
+        showToast(`Kolom Setoran ${nextNumber} ditambahkan.`);
+      });
+
+      // Delegasi input pada blok kolom (Nama admin, Tanggal, Shift, Jumlah pecahan, Catatan admin)
+      container?.addEventListener('input', (event) => {
+        const target = event.target;
+        const colId = target.dataset.colId;
+        if (!colId) return;
+
+        const col = appState.columns.find((item) => item.id === colId);
+        if (!col) return;
+
+        if (target.classList.contains('meta-input')) {
+          const field = target.dataset.field;
+          if (field === 'adminName') col.adminName = target.value;
+          if (field === 'date') col.date = target.value || DEFAULT_DATE;
+          if (field === 'shift') col.shift = target.value;
+          saveState();
+          return;
+        }
+
+        if (target.classList.contains('qty-input')) {
+          const denomKey = target.dataset.denomKey;
+          if (!denomKey) return;
+          const cleanQty = parseNonNegativeInt(target.value);
+          col.counts[denomKey] = cleanQty;
+
+          if (target.value !== '' && String(cleanQty) !== target.value.replace(/^0+(?=\d)/, '')) {
+            target.value = cleanQty > 0 ? String(cleanQty) : '';
+          }
+
+          updateColumnNumbers(col);
+          saveState();
+          return;
+        }
+
+        if (target.classList.contains('note-target-input')) {
+          const raw = target.value;
+          const cleanAmount = parseNonNegativeInt(raw);
+          col.adminNoteTarget = cleanAmount;
+
+          target.value = raw.trim() === '' ? '' : formatNumberID(cleanAmount);
+          updateColumnNumbers(col);
+          saveState();
+        }
+      });
+
+      // Perubahan tanggal
+      container?.addEventListener('change', (event) => {
+        const target = event.target;
+        if (!target.classList.contains('meta-input') || target.dataset.field !== 'date') return;
+        const col = appState.columns.find((item) => item.id === target.dataset.colId);
+        if (!col) return;
+        col.date = target.value || DEFAULT_DATE;
+        target.value = col.date;
+        saveState();
+      });
+
+      // Navigasi cepat Enter antar baris pecahan dalam satu kolom
+      container?.addEventListener('keydown', (event) => {
+        const target = event.target;
+        if (!target.classList.contains('qty-input') || event.key !== 'Enter') return;
+        event.preventDefault();
+
+        const colId = target.dataset.colId;
+        const currentIdx = parseInt(target.dataset.denomIndex || '0', 10);
+        const nextInput = document.getElementById(
+          `qty_${colId}_${DENOMINATIONS[currentIdx + 1]?.key}`
+        );
+
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.select();
+        } else {
+          document.getElementById(`note_${colId}`)?.focus();
+        }
+      });
+
+      // Delegasi klik tombol +/- jumlah pecahan, Reset kolom, dan Hapus kolom
+      container?.addEventListener('click', (event) => {
+        const btn = event.target.closest('button[data-action][data-col-id]');
+        if (!btn) return;
+
+        const action = btn.dataset.action;
+        const colId = btn.dataset.colId;
+        const col = appState.columns.find((item) => item.id === colId);
+        if (!col) return;
+
+        if (action === 'inc' || action === 'dec') {
+          const denomKey = btn.dataset.denomKey;
+          if (!denomKey) return;
+          const currentQty = parseNonNegativeInt(col.counts[denomKey]);
+          const nextQty = action === 'inc' ? currentQty + 1 : Math.max(0, currentQty - 1);
+          col.counts[denomKey] = nextQty;
+
+          const inputEl = document.getElementById(`qty_${col.id}_${denomKey}`);
+          if (inputEl) {
+            inputEl.value = nextQty > 0 ? String(nextQty) : '';
+          }
+
+          updateColumnNumbers(col);
+          saveState();
+          return;
+        }
+
+        if (action === 'reset-col') {
+          openResetModal(
+            colId,
+            'Kosongkan Isian Kolom Ini?',
+            'Seluruh jumlah pecahan dan nominal Catatan admin pada kolom setoran ini akan direset ke 0.'
+          );
+          return;
+        }
+
+        if (action === 'remove-col') {
+          if (appState.columns.length <= 1) {
+            showToast('Minimal harus ada 1 kolom setoran.', 'error');
+            return;
+          }
+          appState.columns = appState.columns.filter((item) => item.id !== colId);
+          renderColumns();
+          saveState();
+          showToast('Kolom setoran dihapus.');
+        }
+      });
+
+      // Modal konfirmasi Reset
+      const resetModal = document.getElementById('resetModal');
+      const cancelResetBtn = document.getElementById('cancelResetBtn');
+      const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+      const closeResetModal = () => {
+        pendingResetTarget = null;
+        resetModal?.classList.add('hidden');
+        resetModal?.classList.remove('flex');
+      };
+
+      cancelResetBtn?.addEventListener('click', closeResetModal);
+      resetModal?.addEventListener('click', (e) => {
+        if (e.target === resetModal) closeResetModal();
+      });
+      confirmResetBtn?.addEventListener('click', () => {
+        if (pendingResetTarget === 'ALL') {
+          resetAllData();
+        } else if (pendingResetTarget) {
+          resetColumnById(pendingResetTarget);
+        }
+        closeResetModal();
+      });
+
+      // Tombol Salin Ringkasan & Cetak / PDF
+      copyBtn?.addEventListener('click', copySummaryToClipboard);
+      printBtn?.addEventListener('click', () => window.print());
+    }
+
+    /**
+     * Inisialisasi aplikasi saat halaman dimuat.
+     */
+    function init() {
+      loadState();
+      renderColumns();
+      setupEventListeners();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>
