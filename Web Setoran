@@ -305,7 +305,7 @@
 
   <script>
     // Jika sudah deploy Google Apps Script Web App, tempel URL-nya di sini agar otomatis terhubung untuk semua pengguna:
-    const DEFAULT_GAS_URL = '';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbx4aJ4jJcwY1EkFvc5ZDBhmp8ny9MBwfwpis2Mewr_b8kTBc-3IrjNArdMpyHXBRHJ0Kg/exec';
 
     const DRAFT_STORAGE_KEY = 'hitungan_setoran_draft_v2';
     const HISTORY_STORAGE_KEY = 'hitungan_setoran_history_v2';
