@@ -18,16 +18,24 @@
         #loginOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 9999; }
         .login-box { background: white; padding: 30px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); text-align: center; }
 
+        /* MODAL KONFIRMASI HAPUS */
+        #modalConfirmDelete { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 10000; }
+        .modal-box-danger { background: #fff; padding: 25px; border-radius: 12px; width: 92%; max-width: 420px; box-shadow: 0 6px 25px rgba(0,0,0,0.25); text-align: center; border-top: 5px solid #e74c3c; }
+
         .mode-container { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
         .btn-mode { padding: 10px 20px; border: 2px solid #3498db; background: #fff; color: #3498db; border-radius: 25px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
         .btn-mode.active, .btn-mode:hover { background: #3498db; color: #fff; }
+        .btn-mode-danger { border-color: #e74c3c; color: #e74c3c; }
+        .btn-mode-danger.active, .btn-mode-danger:hover { background: #e74c3c; color: #fff; }
 
         .upload-section { background: #f8f9fa; border: 2px dashed #cbd5e0; padding: 20px; border-radius: 8px; text-align: center; margin-bottom: 25px; }
-        .radio-group { margin-bottom: 15px; display: flex; justify-content: center; gap: 20px; }
+        .radio-group { margin-bottom: 15px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
         .radio-group label { font-weight: 600; cursor: pointer; }
         .file-input-wrapper { margin-bottom: 15px; }
         .btn-submit { background: #2ecc71; color: white; border: none; padding: 10px 25px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
         .btn-submit:disabled { background: #bdc3c7; cursor: not-allowed; }
+        .btn-danger { background: #e74c3c; color: white; border: none; padding: 10px 22px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px; }
+        .btn-danger:disabled { background: #e6b0aa; cursor: not-allowed; }
 
         .pesan { margin-top: 15px; padding: 10px; border-radius: 6px; font-weight: bold; display: none; text-align: center; }
         .pesan.proses { background: #e3f2fd; color: #1976d2; }
@@ -36,7 +44,7 @@
 
         .filter-container { background: #edf2f7; padding: 15px; border-radius: 8px; margin-bottom: 20px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
         .filter-container label { font-size: 13px; font-weight: bold; color: #4a5568; }
-        .filter-container input[type="date"], .filter-container input[type="text"], .filter-container select { padding: 8px 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; }
+        .filter-container input[type="date"], .filter-container input[type="text"], .filter-container input[type="password"], .filter-container select { padding: 8px 12px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 13px; }
         .btn-filter { background: #3182ce; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
         .btn-reset { background: #718096; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
 
@@ -50,6 +58,11 @@
         .grid-rank { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 25px; }
         .card-rank { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
         .card-rank h3 { font-size: 15px; color: #2d3748; margin-bottom: 12px; text-align: center; border-bottom: 2px solid #edf2f7; padding-bottom: 8px; }
+
+        .pin-card { max-width: 400px; margin: 30px auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 25px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .pin-input { width: 100%; max-width: 240px; padding: 10px 14px; border: 2px solid #cbd5e0; border-radius: 8px; font-size: 20px; letter-spacing: 8px; text-align: center; font-weight: bold; margin: 12px auto; display: block; }
+        .pin-input:focus { outline: none; border-color: #e74c3c; }
+        .preview-box { background: #fff8e1; border: 1px solid #ffe082; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 13px; text-align: left; }
 
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
         th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: center; }
@@ -84,6 +97,21 @@
     </div>
 </div>
 
+<!-- MODAL KONFIRMASI TERAKHIR HAPUS DATA (PIN LAPIS 2) -->
+<div id="modalConfirmDelete">
+    <div class="modal-box-danger">
+        <h3 style="color: #c0392b; margin-bottom: 10px;">⚠️ Konfirmasi Terakhir Hapus Data</h3>
+        <p id="modalDeleteSummary" style="font-size: 13px; color: #4a5568; margin-bottom: 14px; line-height: 1.5;"></p>
+        <label style="font-size: 12px; font-weight: bold; color: #2d3748;">Masukkan kembali PIN 6 digit:</label>
+        <input type="password" id="inputPinConfirmDelete" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" oninput="hanyaAngkaPin(this)" />
+        <div id="pesanModalDelete" style="font-size: 12px; font-weight: bold; margin-bottom: 12px;"></div>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <button type="button" class="btn-reset" onclick="tutupModalConfirmDelete()">Batal</button>
+            <button type="button" class="btn-danger" id="btnExecDeleteFinal" onclick="eksekusiHapusFinal()">Ya, Hapus Sekarang</button>
+        </div>
+    </div>
+</div>
+
 <div class="container">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <h1>Dashboard Operational Depot</h1>
@@ -99,6 +127,7 @@
         <button class="btn-mode" onclick="gantiMode('planner')">📝 Rencana Produksi</button>
         <button class="btn-mode" onclick="gantiMode('materials')">🌾 Bahan Baku (RAW)</button>
         <button class="btn-mode" onclick="gantiMode('stokBebas')">🍹 Stok Bebas & Leftover</button>
+        <button class="btn-mode btn-mode-danger" onclick="gantiMode('hapusData')">🗑️ Hapus Data</button>
     </div>
 
     <!-- UPLOAD SECTION -->
@@ -387,10 +416,79 @@
             <div class="table-responsive" id="containerTblCompare"></div>
         </div>
     </div>
+
+    <!-- SECTION HAPUS DATA (DILINDUNGI PIN 6 DIGIT 2 LAPIS) -->
+    <div id="sectionHapusData" style="display: none;">
+        <!-- LAPIS 1: LAYAR KUNCI PIN -->
+        <div id="lockScreenHapusData" class="pin-card">
+            <h3 style="color: #2c3e50; margin-bottom: 8px;">🔒 Akses Terkunci</h3>
+            <p style="font-size: 13px; color: #666; margin-bottom: 10px;">Masukkan <b>PIN 6 digit angka</b> untuk membuka menu Hapus Data & Ubah PIN.</p>
+            <input type="password" id="inputPinUnlock" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" oninput="hanyaAngkaPin(this)" />
+            <button type="button" class="btn-danger" id="btnUnlockHapus" onclick="verifikasiPinBukaTab()" style="width: 100%; max-width: 240px;">Buka Menu</button>
+            <div class="pesan" id="pesanUnlockPin"></div>
+        </div>
+
+        <!-- KONTEN UTAMA SETELAH PIN VALID -->
+        <div id="contentHapusData" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                <div class="tab-nav" style="margin-bottom: 0; border-bottom: none;">
+                    <button class="tab-btn active" onclick="bukaTabHapus(event, 'subHapusByDate')">🗑️ Hapus Data per Tanggal</button>
+                    <button class="tab-btn" onclick="bukaTabHapus(event, 'subUbahPin')">🔑 Ubah PIN</button>
+                </div>
+                <button type="button" class="btn-reset" onclick="kunciTabHapusData()" style="font-size: 12px;">🔒 Kunci Tab</button>
+            </div>
+            <div style="border-bottom: 2px solid #e2e8f0; margin-bottom: 20px;"></div>
+
+            <!-- SUB-TAB 1: HAPUS DATA PER TANGGAL -->
+            <div id="subHapusByDate" class="tab-content-hapus">
+                <div class="filter-container" style="background: #fff5f5; border: 1px solid #feb2b2;">
+                    <div style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap;">
+                        <label style="font-weight: bold; color: #742a2a;">Pilih Data:</label>
+                        <label style="cursor: pointer; font-weight: 600;"><input type="radio" name="deleteTargetType" value="sales" checked onchange="resetPreviewHapus()"> Data Sales & Waste</label>
+                        <label style="cursor: pointer; font-weight: 600;"><input type="radio" name="deleteTargetType" value="supplies" onchange="resetPreviewHapus()"> Data Supplies</label>
+                    </div>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <label for="tglHapusData">Tanggal (Kolom C):</label>
+                        <input type="date" id="tglHapusData" onchange="resetPreviewHapus()">
+                        <button type="button" class="btn-filter" id="btnCekDataHapus" onclick="cekDataAkanDihapus()">🔍 Cek Data</button>
+                        <button type="button" class="btn-danger" id="btnBukaModalHapus" onclick="bukaModalConfirmDelete()" disabled>🗑️ Hapus Semua Data Tanggal Ini</button>
+                    </div>
+                </div>
+                <p style="font-size: 12px; color: #718096; margin-top: -10px; margin-bottom: 10px;">
+                    Penghapusan akan menghapus <b>seluruh baris</b> dengan tanggal yang dipilih pada kolom <b>C</b> di sheet terkait. Setiap aksi tercatat otomatis di tab <b>Log_Hapus</b>.
+                </p>
+                <div class="pesan" id="pesanHapusData"></div>
+                <div id="boxPreviewHapus" style="display: none;"></div>
+            </div>
+
+            <!-- SUB-TAB 2: UBAH PIN 6 DIGIT -->
+            <div id="subUbahPin" class="tab-content-hapus" style="display: none;">
+                <div class="pin-card" style="margin-top: 10px;">
+                    <h3 style="color: #2c3e50; margin-bottom: 6px;">🔑 Ubah PIN 6 Digit</h3>
+                    <p style="font-size: 12px; color: #666; margin-bottom: 15px;">PIN hanya boleh berupa <b>6 digit angka</b>. Perubahan PIN otomatis dicatat di <b>Log_Hapus</b>.</p>
+
+                    <label style="font-size: 12px; font-weight: bold; color: #4a5568;">PIN Lama (6 digit)</label>
+                    <input type="password" id="inputPinLama" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" oninput="hanyaAngkaPin(this)" />
+
+                    <label style="font-size: 12px; font-weight: bold; color: #4a5568;">PIN Baru (6 digit)</label>
+                    <input type="password" id="inputPinBaru" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" oninput="hanyaAngkaPin(this)" />
+
+                    <label style="font-size: 12px; font-weight: bold; color: #4a5568;">Konfirmasi PIN Baru (6 digit)</label>
+                    <input type="password" id="inputPinBaruKonfirm" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" oninput="hanyaAngkaPin(this)" />
+
+                    <button type="button" class="btn-submit" id="btnSimpanPinBaru" onclick="prosesUbahPin()" style="width: 100%; max-width: 240px; margin-top: 6px;">Simpan PIN Baru</button>
+                    <div class="pesan" id="pesanUbahPin"></div>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <script>
     const scriptURL = 'https://script.google.com/macros/s/AKfycbyHbJwSmHFaZDIzGENYzzL5rHpfPWm1HoOC2zl-BCFVkCoSAZz4zaMQOFNQQP85y9WG/exec';
+
+    let activeDeletePin = null;
+    let lastPreviewDelete = null;
 
     // CEK STATUS LOGIN SAAT HALAMAN DIBUKA
     window.addEventListener('DOMContentLoaded', (event) => {
@@ -408,6 +506,17 @@
             document.getElementById('loginOverlay').style.display = 'flex';
         }
     });
+
+    function getCurrentUserMeta() {
+        return {
+            email: localStorage.getItem('jago_user_email') || '-',
+            pic: localStorage.getItem('jago_user_pic') || '-'
+        };
+    }
+
+    function hanyaAngkaPin(el) {
+        el.value = el.value.replace(/\D/g, '').slice(0, 6);
+    }
 
     function prosesLogin() {
         let emailInput = document.getElementById('inputEmailLogin').value.trim().toLowerCase();
@@ -564,7 +673,7 @@
     function bukaTab(evt, tabName) {
         let contents = document.getElementsByClassName("tab-content");
         for (let i = 0; i < contents.length; i++) contents[i].classList.remove("active");
-        let btns = document.getElementsByClassName("tab-btn");
+        let btns = evt.currentTarget.parentNode.getElementsByClassName("tab-btn");
         for (let i = 0; i < btns.length; i++) btns[i].classList.remove("active");
         document.getElementById(tabName).classList.add("active");
         evt.currentTarget.classList.add("active");
@@ -592,10 +701,24 @@
         if (subTabId === 'subCompareStokBebas') prosesCompareStok();
     }
 
+    function bukaTabHapus(evt, subTabId) {
+        let contents = document.getElementsByClassName("tab-content-hapus");
+        for (let i = 0; i < contents.length; i++) contents[i].style.display = "none";
+        let btns = evt.currentTarget.parentNode.getElementsByClassName("tab-btn");
+        for (let i = 0; i < btns.length; i++) btns[i].classList.remove("active");
+        document.getElementById(subTabId).style.display = "block";
+        evt.currentTarget.classList.add("active");
+    }
+
     function gantiMode(mode) {
         document.querySelectorAll('.btn-mode').forEach(btn => btn.classList.remove('active'));
         document.getElementById('sectionUpload').style.display = 'block';
-        ['sectionSales', 'sectionSupplies', 'sectionPlanner', 'sectionMaterials', 'sectionStokBebas'].forEach(s => { document.getElementById(s).style.display = 'none'; });
+        ['sectionSales', 'sectionSupplies', 'sectionPlanner', 'sectionMaterials', 'sectionStokBebas', 'sectionHapusData'].forEach(s => { document.getElementById(s).style.display = 'none'; });
+
+        // Otomatis kunci kembali tab Hapus Data saat berpindah ke menu lain
+        if (mode !== 'hapusData') {
+            kunciTabHapusData();
+        }
 
         if (mode === 'sales') {
             document.querySelectorAll('.btn-mode')[0].classList.add('active');
@@ -620,9 +743,296 @@
             document.getElementById('sectionUpload').style.display = 'none';
             document.getElementById('sectionStokBebas').style.display = 'block';
             renderTableStokBebas();
+        } else if (mode === 'hapusData') {
+            document.querySelectorAll('.btn-mode')[5].classList.add('active');
+            document.getElementById('sectionUpload').style.display = 'none';
+            document.getElementById('sectionHapusData').style.display = 'block';
+            if (!activeDeletePin) {
+                document.getElementById('lockScreenHapusData').style.display = 'block';
+                document.getElementById('contentHapusData').style.display = 'none';
+                document.getElementById('inputPinUnlock').value = '';
+                document.getElementById('pesanUnlockPin').style.display = 'none';
+                document.getElementById('inputPinUnlock').focus();
+            }
         }
     }
 
+    // =================================================================
+    // LOGIKA TAB HAPUS DATA & UBAH PIN (6 DIGIT ANGKA, 2 LAPIS)
+    // =================================================================
+    function kunciTabHapusData() {
+        activeDeletePin = null;
+        lastPreviewDelete = null;
+        document.getElementById('lockScreenHapusData').style.display = 'block';
+        document.getElementById('contentHapusData').style.display = 'none';
+        document.getElementById('inputPinUnlock').value = '';
+        document.getElementById('pesanUnlockPin').style.display = 'none';
+        resetPreviewHapus();
+    }
+
+    function verifikasiPinBukaTab() {
+        const pin = document.getElementById('inputPinUnlock').value.trim();
+        const pesan = document.getElementById('pesanUnlockPin');
+        const btn = document.getElementById('btnUnlockHapus');
+
+        if (!/^\d{6}$/.test(pin)) {
+            pesan.className = 'pesan gagal';
+            pesan.innerText = '❌ PIN harus 6 digit angka.';
+            pesan.style.display = 'block';
+            return;
+        }
+
+        const user = getCurrentUserMeta();
+        btn.disabled = true;
+        pesan.className = 'pesan proses';
+        pesan.innerText = '⏳ Memverifikasi PIN...';
+        pesan.style.display = 'block';
+
+        fetch(scriptURL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'verify_pin', pin: pin, email: user.email, pic: user.pic }),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow'
+        })
+        .then(res => res.json())
+        .then(resData => {
+            if (resData.status === 'sukses') {
+                activeDeletePin = pin;
+                document.getElementById('inputPinUnlock').value = '';
+                pesan.style.display = 'none';
+                document.getElementById('lockScreenHapusData').style.display = 'none';
+                document.getElementById('contentHapusData').style.display = 'block';
+            } else {
+                pesan.className = 'pesan gagal';
+                pesan.innerText = '❌ ' + (resData.pesan || 'PIN salah!');
+            }
+        })
+        .catch(err => {
+            pesan.className = 'pesan gagal';
+            pesan.innerText = '❌ ' + err.message;
+        })
+        .finally(() => { btn.disabled = false; });
+    }
+
+    function resetPreviewHapus() {
+        lastPreviewDelete = null;
+        document.getElementById('btnBukaModalHapus').disabled = true;
+        document.getElementById('boxPreviewHapus').style.display = 'none';
+        document.getElementById('boxPreviewHapus').innerHTML = '';
+        document.getElementById('pesanHapusData').style.display = 'none';
+    }
+
+    function cekDataAkanDihapus() {
+        if (!activeDeletePin) { kunciTabHapusData(); return; }
+        const targetType = document.querySelector('input[name="deleteTargetType"]:checked').value;
+        const tanggal = document.getElementById('tglHapusData').value;
+        const pesan = document.getElementById('pesanHapusData');
+        const box = document.getElementById('boxPreviewHapus');
+        const btnCek = document.getElementById('btnCekDataHapus');
+        const btnHapus = document.getElementById('btnBukaModalHapus');
+
+        if (!tanggal) {
+            pesan.className = 'pesan gagal';
+            pesan.innerText = '❌ Pilih tanggal terlebih dahulu.';
+            pesan.style.display = 'block';
+            return;
+        }
+
+        const user = getCurrentUserMeta();
+        btnCek.disabled = true;
+        btnHapus.disabled = true;
+        box.style.display = 'none';
+        pesan.className = 'pesan proses';
+        pesan.innerText = '⏳ Mengecek data pada tanggal ' + tanggal + '...';
+        pesan.style.display = 'block';
+
+        fetch(scriptURL, {
+            method: 'POST',
+            body: JSON.stringify({
+                action: 'preview_delete_by_date',
+                pin: activeDeletePin,
+                targetType: targetType,
+                tanggal: tanggal,
+                email: user.email,
+                pic: user.pic
+            }),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow'
+        })
+        .then(res => res.json())
+        .then(resData => {
+            if (resData.status !== 'sukses') {
+                pesan.className = 'pesan gagal';
+                pesan.innerText = '❌ ' + (resData.pesan || 'Gagal mengecek data.');
+                return;
+            }
+
+            pesan.style.display = 'none';
+            const labelData = targetType === 'supplies' ? 'Data Supplies (Supplies_Log)' : 'Data Sales & Waste (Sales_Log)';
+            lastPreviewDelete = {
+                targetType: targetType,
+                labelData: labelData,
+                sheetName: resData.sheetName,
+                tanggal: resData.tanggal,
+                matchCount: resData.matchCount
+            };
+
+            if (resData.matchCount === 0) {
+                box.innerHTML = `<div class="preview-box" style="background:#e8f5e9; border-color:#a5d6a7;">✅ Tidak ada data <b>${labelData}</b> pada tanggal <b>${resData.tanggal}</b> (total sheet saat ini: ${resData.totalRows} baris).</div>`;
+                box.style.display = 'block';
+                btnHapus.disabled = true;
+                return;
+            }
+
+            let sampleHtml = (resData.sample || []).map(r => `<li>${r.nama} — ${r.produk} (${r.tanggal})</li>`).join('');
+            box.innerHTML = `
+                <div class="preview-box">
+                    Ditemukan <b>${resData.matchCount} baris</b> pada <b>${labelData}</b> tanggal <b>${resData.tanggal}</b> (dari total ${resData.totalRows} baris di sheet).
+                    <div style="margin-top:8px;"><b>Contoh baris yang akan dihapus:</b><ul style="margin:6px 0 0 18px;">${sampleHtml}</ul></div>
+                </div>`;
+            box.style.display = 'block';
+            btnHapus.disabled = false;
+        })
+        .catch(err => {
+            pesan.className = 'pesan gagal';
+            pesan.innerText = '❌ ' + err.message;
+        })
+        .finally(() => { btnCek.disabled = false; });
+    }
+
+    function bukaModalConfirmDelete() {
+        if (!lastPreviewDelete || lastPreviewDelete.matchCount <= 0) return;
+        document.getElementById('modalDeleteSummary').innerHTML =
+            `Anda akan menghapus <b>${lastPreviewDelete.matchCount} baris</b> dari<br><b>${lastPreviewDelete.labelData}</b><br>Tanggal: <b>${lastPreviewDelete.tanggal}</b>`;
+        document.getElementById('inputPinConfirmDelete').value = '';
+        document.getElementById('pesanModalDelete').innerText = '';
+        document.getElementById('btnExecDeleteFinal').disabled = false;
+        document.getElementById('modalConfirmDelete').style.display = 'flex';
+        document.getElementById('inputPinConfirmDelete').focus();
+    }
+
+    function tutupModalConfirmDelete() {
+        document.getElementById('modalConfirmDelete').style.display = 'none';
+        document.getElementById('inputPinConfirmDelete').value = '';
+    }
+
+    function eksekusiHapusFinal() {
+        if (!lastPreviewDelete) return;
+        const pinConfirm = document.getElementById('inputPinConfirmDelete').value.trim();
+        const pesanModal = document.getElementById('pesanModalDelete');
+        const btnExec = document.getElementById('btnExecDeleteFinal');
+
+        if (!/^\d{6}$/.test(pinConfirm)) {
+            pesanModal.style.color = '#c0392b';
+            pesanModal.innerText = '❌ PIN konfirmasi harus 6 digit angka.';
+            return;
+        }
+
+        const user = getCurrentUserMeta();
+        btnExec.disabled = true;
+        pesanModal.style.color = '#2980b9';
+        pesanModal.innerText = '⏳ Menghapus data dari Google Sheets...';
+
+        fetch(scriptURL, {
+            method: 'POST',
+            body: JSON.stringify({
+                action: 'delete_by_date',
+                pin: pinConfirm,
+                targetType: lastPreviewDelete.targetType,
+                tanggal: lastPreviewDelete.tanggal,
+                email: user.email,
+                pic: user.pic
+            }),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow'
+        })
+        .then(res => res.json())
+        .then(resData => {
+            if (resData.status === 'sukses') {
+                tutupModalConfirmDelete();
+                const pesan = document.getElementById('pesanHapusData');
+                pesan.className = 'pesan berhasil';
+                pesan.innerText = `✅ ${resData.pesan} Sisa baris: ${resData.remainingRows}.`;
+                pesan.style.display = 'block';
+                document.getElementById('boxPreviewHapus').style.display = 'none';
+                document.getElementById('btnBukaModalHapus').disabled = true;
+                lastPreviewDelete = null;
+                tarikData();
+            } else {
+                pesanModal.style.color = '#c0392b';
+                pesanModal.innerText = '❌ ' + (resData.pesan || 'Gagal menghapus data.');
+                btnExec.disabled = false;
+            }
+        })
+        .catch(err => {
+            pesanModal.style.color = '#c0392b';
+            pesanModal.innerText = '❌ ' + err.message;
+            btnExec.disabled = false;
+        });
+    }
+
+    function prosesUbahPin() {
+        const oldPin = document.getElementById('inputPinLama').value.trim();
+        const newPin = document.getElementById('inputPinBaru').value.trim();
+        const confirmPin = document.getElementById('inputPinBaruKonfirm').value.trim();
+        const pesan = document.getElementById('pesanUbahPin');
+        const btn = document.getElementById('btnSimpanPinBaru');
+
+        if (!/^\d{6}$/.test(oldPin) || !/^\d{6}$/.test(newPin) || !/^\d{6}$/.test(confirmPin)) {
+            pesan.className = 'pesan gagal';
+            pesan.innerText = '❌ Semua kolom PIN wajib 6 digit angka.';
+            pesan.style.display = 'block';
+            return;
+        }
+        if (newPin !== confirmPin) {
+            pesan.className = 'pesan gagal';
+            pesan.innerText = '❌ Konfirmasi PIN Baru tidak sama.';
+            pesan.style.display = 'block';
+            return;
+        }
+
+        const user = getCurrentUserMeta();
+        btn.disabled = true;
+        pesan.className = 'pesan proses';
+        pesan.innerText = '⏳ Menyimpan PIN baru...';
+        pesan.style.display = 'block';
+
+        fetch(scriptURL, {
+            method: 'POST',
+            body: JSON.stringify({
+                action: 'change_pin',
+                oldPin: oldPin,
+                newPin: newPin,
+                email: user.email,
+                pic: user.pic
+            }),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow'
+        })
+        .then(res => res.json())
+        .then(resData => {
+            if (resData.status === 'sukses') {
+                activeDeletePin = newPin;
+                document.getElementById('inputPinLama').value = '';
+                document.getElementById('inputPinBaru').value = '';
+                document.getElementById('inputPinBaruKonfirm').value = '';
+                pesan.className = 'pesan berhasil';
+                pesan.innerText = '✅ PIN berhasil diubah dan dicatat di Log_Hapus.';
+            } else {
+                pesan.className = 'pesan gagal';
+                pesan.innerText = '❌ ' + (resData.pesan || 'Gagal mengubah PIN.');
+            }
+        })
+        .catch(err => {
+            pesan.className = 'pesan gagal';
+            pesan.innerText = '❌ ' + err.message;
+        })
+        .finally(() => { btn.disabled = false; });
+    }
+
+    // =================================================================
+    // FUNGSI DASHBOARD EXISTING
+    // =================================================================
     function renderTabelRank(elementId, dataObj) {
         let sorted = Object.keys(dataObj).map(key => [key, dataObj[key]]).sort((a, b) => b[1] - a[1]);
         let html = '';
@@ -728,7 +1138,6 @@
         renderTabelPivotDibalik('containerTblWasteHarian', matrixWaste, arrProduk, arrTgl);
         renderGrafikSales(matrixSales, arrProduk, arrTgl);
 
-        // Update dropdown filter produk di tab Leftover & Waste per Jagoan
         updateDropdownFilterProduk(arrProduk);
 
         let datalistLeftover = document.getElementById('listJagoanLeftoverOptions');
@@ -779,7 +1188,6 @@
         let titleEl = document.getElementById('titleTblRekapLeftover');
         let dataToUse = filteredSalesData.length > 0 ? filteredSalesData : rawSalesData;
 
-        // Jika filter produk dipilih (bukan ALL)
         if (filterProd !== 'ALL') {
             titleEl.innerText = `Peringkat Leftover Jagoan untuk Produk: ${filterProd}`;
             let mapJagoanProd = {};
@@ -810,7 +1218,6 @@
             return;
         }
 
-        // Tampilan Standar (Semua Produk)
         if (queryNama !== '') {
             titleEl.innerText = `Detail Leftover per Tanggal - ${queryNama}`;
             let matrixLeftover = {}, setTanggal = new Set(), setProduk = new Set();
@@ -866,7 +1273,6 @@
         let titleEl = document.getElementById('titleTblRekapWasteJagoan');
         let dataToUse = filteredSalesData.length > 0 ? filteredSalesData : rawSalesData;
 
-        // Jika filter produk dipilih (bukan ALL)
         if (filterProd !== 'ALL') {
             titleEl.innerText = `Peringkat Waste Jagoan untuk Produk: ${filterProd}`;
             let mapJagoanProd = {};
@@ -897,7 +1303,6 @@
             return;
         }
 
-        // Tampilan Standar (Semua Produk)
         if (queryNama !== '') {
             titleEl.innerText = `Detail Waste per Tanggal - ${queryNama}`;
             let matrixWaste = {}, setTanggal = new Set(), setProduk = new Set();
